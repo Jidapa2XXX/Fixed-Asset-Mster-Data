@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบริหารสินทรัพย์ถาวรและรันค่าเสื่อมราคา (Fixed Asset & Depreciation)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Sarabun / Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Sarabun', 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+    <div class="flex items-center gap-2.5">
+      <div class="bg-blue-600 p-1.5 rounded-lg">
+        <i data-lucide="landmark" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-sm leading-tight">FA Manager</h1>
+        <p class="text-[11px] text-slate-400">ระบบบริหารสินทรัพย์ถาวร</p>
+      </div>
+    </div>
+    <button onclick="toggleMobileMenu()" class="p-2 rounded-lg hover:bg-slate-800 transition">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="hidden lg:flex flex-col w-64 bg-slate-900 text-slate-300 shrink-0 min-h-screen sticky top-0 h-screen z-40">
+    <!-- Logo Area -->
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-600 text-white p-2 rounded-xl shadow-lg shadow-blue-600/30">
+          <i data-lucide="landmark" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-white text-base leading-tight">AssetFlow</h1>
+          <p class="text-xs text-slate-400">Fixed Asset & Dep.</p>
+        </div>
+      </div>
+      <button onclick="toggleMobileMenu()" class="lg:hidden text-slate-400 hover:text-white">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>ภาพรวม (Dashboard)</span>
+      </button>
+      <button onclick="switchTab('assets')" data-tab="assets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+        <i data-lucide="boxes" class="w-4 h-4"></i>
+        <span>ทะเบียนสินทรัพย์ (Assets)</span>
+      </button>
+      <button onclick="switchTab('depreciation')" data-tab="depreciation" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+        <i data-lucide="calculator" class="w-4 h-4"></i>
+        <span>รันค่าเสื่อมราคา (Dep. Run)</span>
+      </button>
+      <button onclick="switchTab('movements')" data-tab="movements" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+        <i data-lucide="history" class="w-4 h-4"></i>
+        <span>ประวัติการเคลื่อนไหว (Log)</span>
+      </button>
+      <button onclick="switchTab('master')" data-tab="master" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span>ตั้งค่าสาขา/แผนก (Master)</span>
+      </button>
+    </nav>
+
+    <!-- Local Storage Info & Reset -->
+    <div class="p-4 border-t border-slate-800 space-y-3">
+      <div class="bg-slate-800/70 rounded-xl p-3 text-xs">
+        <div id="sync-status-badge" class="flex items-center gap-2 text-emerald-400 font-medium mb-1">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span>Cloud Sync Ready</span>
+        </div>
+        <p id="sync-status-text" class="text-slate-400 leading-relaxed">
+          เชื่อมต่อฐานข้อมูลออนไลน์แบบเรียลไทม์
+        </p>
+      </div>
+      <div class="space-y-1.5">
+        <button onclick="copyShareLink()" class="w-full flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2 px-2.5 rounded-lg transition">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          คัดลอกลิงก์แชร์ (ดูอย่างเดียว)
+        </button>
+        <button onclick="openSetupModal()" class="w-full flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-1.5 px-2.5 rounded-lg transition">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          วิธีตั้งค่าสิทธิ์ Firebase
+        </button>
+      </div>
+      <div id="admin-sidebar-controls" class="space-y-2 hidden">
+        <div class="flex gap-2">
+          <button onclick="backupJSON()" class="flex-1 flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 px-2.5 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            สำรอง JSON
+          </button>
+          <label class="flex-1 flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 px-2.5 rounded-lg transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            นำเข้า
+            <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="clearAllData()" class="w-full flex items-center justify-center gap-1.5 bg-rose-950/60 hover:bg-rose-900/80 text-rose-200 border border-rose-800/50 text-xs py-2 px-2.5 rounded-lg transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          ล้างข้อมูลทั้งหมด (เริ่มใหม่)
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- Top Bar -->
+    <div class="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20">
+      <div>
+        <h2 id="page-title" class="text-xl font-bold text-slate-900">ภาพรวม (Dashboard)</h2>
+        <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">สรุปมูลค่าสินทรัพย์ถาวร ค่าเสื่อมราคาสะสม และมูลค่าตามบัญชีสุทธิ (NBV)</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="mode-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+          โหมดดูอย่างเดียว (Read-Only)
+        </span>
+        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+          <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+          เส้นตรง (Straight-Line)
+        </span>
+        <button id="auth-btn" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm">
+          <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+          เข้าสู่ระบบบัญชี (Admin)
+        </button>
+      </div>
+    </div>
+
+    <!-- Views Container -->
+    <div class="p-4 sm:p-6 lg:p-8 flex-1 space-y-6 max-w-7xl w-full mx-auto">
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">ราคาทุนรวม (Total Cost)</span>
+              <div class="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-total-cost" class="text-2xl font-bold text-slate-900 mt-3 tabular-nums">฿0.00</p>
+            <p id="kpi-cost-sub" class="text-xs text-slate-500 mt-1">สินทรัพย์ที่ใช้งานอยู่ (Active)</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">ค่าเสื่อมสะสมรวม (Accum. Dep)</span>
+              <div class="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                <i data-lucide="trending-down" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-total-accum" class="text-2xl font-bold text-amber-600 mt-3 tabular-nums">฿0.00</p>
+            <p id="kpi-accum-sub" class="text-xs text-slate-500 mt-1">จากงวดที่ปิดแล้ว (Posted Runs)</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">มูลค่าตามบัญชีสุทธิ (NBV)</span>
+              <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-total-nbv" class="text-2xl font-bold text-emerald-600 mt-3 tabular-nums">฿0.00</p>
+            <p class="text-xs text-slate-500 mt-1">ราคาทุน - ค่าเสื่อมสะสม</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">จำนวนสินทรัพย์ (Assets)</span>
+              <div class="p-2 bg-slate-100 text-slate-600 rounded-xl">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-asset-count" class="text-2xl font-bold text-slate-900 mt-3 tabular-nums">0</p>
+            <div class="flex items-center gap-2 mt-1 text-xs">
+              <span id="kpi-active-count" class="text-emerald-600 font-medium">ใช้งาน: 0</span>
+              <span class="text-slate-300">|</span>
+              <span id="kpi-disposed-count" class="text-rose-600 font-medium">ตัดจำหน่าย: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown & Recent Runs -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <!-- Category Breakdown Table -->
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">สรุปสินทรัพย์แยกตามหมวดหมู่ (Active)</h3>
+                <p class="text-xs text-slate-500">ตรวจสอบสัดส่วนราคาทุนและมูลค่าคงเหลือตามประเภทบัญชี</p>
+              </div>
+              <button onclick="switchTab('assets')" class="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                ดูทั้งหมด <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3">หมวดหมู่</th>
+                    <th class="px-4 py-3 text-center">จำนวน</th>
+                    <th class="px-4 py-3 text-right">ราคาทุน (Cost)</th>
+                    <th class="px-4 py-3 text-right">ค่าเสื่อมสะสม</th>
+                    <th class="px-5 py-3 text-right">มูลค่าสุทธิ (NBV)</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-category-tbody" class="divide-y divide-slate-100">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Recent Depreciation Runs -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">งวดรันค่าเสื่อมล่าสุด</h3>
+                <p class="text-xs text-slate-500">สถานะการปิดงวดบัญชีรายเดือน</p>
+              </div>
+              <button onclick="switchTab('depreciation')" class="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                ไปรันงวด <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="dashboard-recent-runs" class="p-4 space-y-3 flex-1">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch & Department Summaries -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <!-- Branch Summary -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">สรุปสินทรัพย์แยกตามสาขา (Branch Summary)</h3>
+                <p class="text-xs text-slate-500">เฉพาะสินทรัพย์ที่ใช้งานอยู่ (Active)</p>
+              </div>
+              <button onclick="switchTab('master')" class="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                จัดการสาขา <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3">สาขา</th>
+                    <th class="px-3 py-3 text-center">จำนวน</th>
+                    <th class="px-4 py-3 text-right">ราคาทุน</th>
+                    <th class="px-4 py-3 text-right">ค่าเสื่อมสะสม</th>
+                    <th class="px-5 py-3 text-right">NBV สุทธิ</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-branch-tbody" class="divide-y divide-slate-100">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Department Summary -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">สรุปสินทรัพย์แยกตามแผนก (Department Summary)</h3>
+                <p class="text-xs text-slate-500">เฉพาะสินทรัพย์ที่ใช้งานอยู่ (Active)</p>
+              </div>
+              <button onclick="switchTab('master')" class="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                จัดการแผนก <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3">แผนก</th>
+                    <th class="px-3 py-3 text-center">จำนวน</th>
+                    <th class="px-4 py-3 text-right">ราคาทุน</th>
+                    <th class="px-4 py-3 text-right">ค่าเสื่อมสะสม</th>
+                    <th class="px-5 py-3 text-right">NBV สุทธิ</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-dept-tbody" class="divide-y divide-slate-100">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ASSETS MASTER ==================== -->
+      <section id="tab-assets" class="hidden space-y-4">
+        <!-- Toolbar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="asset-search" oninput="renderAssetsTable()" type="text" placeholder="ค้นหารหัส, ชื่อ, ซัพพลายเออร์, ใบกำกับ, SAP Doc, สาขา, แผนก..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="exportAssetsCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                Export CSV
+              </button>
+              <button onclick="openAssetModal()" class="admin-only hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                เพิ่มสินทรัพย์
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+            <select id="asset-branch-filter" onchange="renderAssetsTable()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+              <option value="ALL">ทุกสาขา</option>
+            </select>
+            <select id="asset-dept-filter" onchange="renderAssetsTable()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+              <option value="ALL">ทุกแผนก</option>
+            </select>
+            <select id="asset-category-filter" onchange="renderAssetsTable()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+              <option value="ALL">ทุกหมวดหมู่</option>
+              <option value="อาคารและสิ่งปลูกสร้าง">อาคารและสิ่งปลูกสร้าง</option>
+              <option value="เครื่องจักรและอุปกรณ์">เครื่องจักรและอุปกรณ์</option>
+              <option value="เครื่องใช้สำนักงาน">เครื่องใช้สำนักงาน</option>
+              <option value="อุปกรณ์คอมพิวเตอร์และไอที">อุปกรณ์คอมพิวเตอร์และไอที</option>
+              <option value="ยานพาหนะ">ยานพาหนะ</option>
+            </select>
+            <select id="asset-status-filter" onchange="renderAssetsTable()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+              <option value="ALL">ทุกสถานะ</option>
+              <option value="Active">Active (ใช้งาน)</option>
+              <option value="Disposed">Disposed (ตัดจำหน่าย)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Assets Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3 whitespace-nowrap">รหัส</th>
+                  <th class="px-4 py-3 min-w-[220px]">ชื่อสินทรัพย์ / สาขา / แผนก</th>
+                  <th class="px-4 py-3 min-w-[190px]">ซัพพลายเออร์ / ใบกำกับ / SAP</th>
+                  <th class="px-4 py-3 whitespace-nowrap">หมวดหมู่</th>
+                  <th class="px-4 py-3 whitespace-nowrap">วันที่ซื้อ</th>
+                  <th class="px-4 py-3 text-right whitespace-nowrap">ราคาทุน</th>
+                  <th class="px-4 py-3 text-right whitespace-nowrap">ค่าเสื่อม/เดือน</th>
+                  <th class="px-4 py-3 text-right whitespace-nowrap">ค่าเสื่อมสะสม</th>
+                  <th class="px-4 py-3 text-right whitespace-nowrap">NBV ปัจจุบัน</th>
+                  <th class="px-4 py-3 text-center whitespace-nowrap">สถานะ</th>
+                  <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="assets-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: DEPRECIATION RUN ==================== -->
+      <section id="tab-depreciation" class="hidden space-y-6">
+        <!-- Run Control Panel -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">เลือกงวดบัญชี (เดือน/ปี)</label>
+                <input id="run-period-input" type="month" value="2026-12" class="px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-medium" />
+              </div>
+              <button onclick="generateDepreciationDraft()" class="admin-only hidden inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                รันค่าเสื่อมราคา (Generate Draft)
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportCurrentRunCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                Export CSV งวดนี้
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 mt-3 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-blue-500"></i>
+            ระบบคำนวณแบบเส้นตรง (Straight-Line) รายเดือน โดยตัดยอดให้ NBV ไม่ต่ำกว่ามูลค่าซาก (Salvage Value) และป้องกันการรันซ้ำงวดที่ปิด (Posted) แล้ว
+          </p>
+        </div>
+
+        <!-- Run History Selector & Active Run Preview -->
+        <div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+          <!-- Runs List Sidebar -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[600px]">
+            <div class="px-4 py-3.5 border-b border-slate-100 bg-slate-50/70">
+              <h3 class="font-bold text-slate-800 text-sm">ประวัติงวดที่รันแล้ว</h3>
+            </div>
+            <div id="runs-list-container" class="p-3 space-y-2 overflow-y-auto flex-1">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Selected Run Detail Table -->
+          <div class="xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div id="selected-run-header" class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <!-- Rendered via JS -->
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">รหัส</th>
+                    <th class="px-4 py-3">ชื่อสินทรัพย์</th>
+                    <th class="px-4 py-3 text-right">ราคาทุน</th>
+                    <th class="px-4 py-3 text-right">มูลค่าซาก</th>
+                    <th class="px-4 py-3 text-right">สะสมยกมา</th>
+                    <th class="px-4 py-3 text-right text-blue-700">ค่าเสื่อมงวดนี้</th>
+                    <th class="px-4 py-3 text-right">สะสมยกไป</th>
+                    <th class="px-4 py-3 text-right">NBV คงเหลือ</th>
+                  </tr>
+                </thead>
+                <tbody id="selected-run-tbody" class="divide-y divide-slate-100">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: MOVEMENT LOG ==================== -->
+      <section id="tab-movements" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-900">ประวัติการเคลื่อนไหวและตรวจสอบ (Audit & Movement Log)</h3>
+            <p class="text-xs text-slate-500">บันทึกอัตโนมัติทุกครั้งที่เพิ่ม แก้ไข โอนย้ายสาขา/แผนก ตัดจำหน่าย หรือปิดงวดค่าเสื่อม</p>
+          </div>
+          <button onclick="openMovementModal()" class="admin-only hidden inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition shrink-0">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+            โอนย้าย / บันทึกหมายเหตุ
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3 whitespace-nowrap">วัน-เวลา</th>
+                  <th class="px-4 py-3 whitespace-nowrap">ประเภทรายการ</th>
+                  <th class="px-4 py-3 whitespace-nowrap">รหัสสินทรัพย์</th>
+                  <th class="px-4 py-3 whitespace-nowrap">เลขเอกสารอ้างอิง</th>
+                  <th class="px-4 py-3">รายละเอียด / หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody id="movements-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: MASTER DATA (BRANCHES & DEPARTMENTS) ==================== -->
+      <section id="tab-master" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Branches Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div class="flex items-center gap-2.5">
+                <div class="p-2 bg-blue-100 text-blue-700 rounded-xl">
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900">รายชื่อสาขา (Branches)</h3>
+                  <p class="text-xs text-slate-500">เพิ่ม/ลบสาขาที่มีสินทรัพย์ตั้งอยู่</p>
+                </div>
+              </div>
+              <form onsubmit="addBranchFromMaster(event)" class="admin-only hidden mt-4 flex gap-2">
+                <input id="new-branch-input" type="text" required placeholder="พิมพ์ชื่อสาขาใหม่ เช่น สาขาภูเก็ต" class="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+                <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition shrink-0">
+                  <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มสาขา
+                </button>
+              </form>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3">ชื่อสาขา</th>
+                    <th class="px-4 py-3 text-center">สินทรัพย์ (ทั้งหมด / Active)</th>
+                    <th class="px-5 py-3 text-center w-24">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="master-branches-tbody" class="divide-y divide-slate-100">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Departments Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div class="flex items-center gap-2.5">
+                <div class="p-2 bg-indigo-100 text-indigo-700 rounded-xl">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900">รายชื่อแผนก (Departments)</h3>
+                  <p class="text-xs text-slate-500">เพิ่ม/ลบแผนกหรือฝ่ายที่รับผิดชอบสินทรัพย์</p>
+                </div>
+              </div>
+              <form onsubmit="addDepartmentFromMaster(event)" class="admin-only hidden mt-4 flex gap-2">
+                <input id="new-dept-input" type="text" required placeholder="พิมพ์ชื่อแผนกใหม่ เช่น ฝ่ายกฎหมาย" class="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+                <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition shrink-0">
+                  <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มแผนก
+                </button>
+              </form>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3">ชื่อแผนก</th>
+                    <th class="px-4 py-3 text-center">สินทรัพย์ (ทั้งหมด / Active)</th>
+                    <th class="px-5 py-3 text-center w-24">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="master-depts-tbody" class="divide-y divide-slate-100">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== MODAL: ADD / EDIT ASSET ==================== -->
+  <div id="asset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="asset-modal-title" class="text-lg font-bold text-slate-900">เพิ่มสินทรัพย์ถาวรใหม่</h3>
+        <button onclick="closeAssetModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="asset-form" onsubmit="saveAsset(event)" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="asset-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสสินทรัพย์ (Asset Code) *</label>
+            <input id="f-code" type="text" required placeholder="เช่น FA-2026-006" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">หมวดหมู่บัญชี *</label>
+            <select id="f-category" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+              <option value="อาคารและสิ่งปลูกสร้าง">อาคารและสิ่งปลูกสร้าง</option>
+              <option value="เครื่องจักรและอุปกรณ์">เครื่องจักรและอุปกรณ์</option>
+              <option value="เครื่องใช้สำนักงาน">เครื่องใช้สำนักงาน</option>
+              <option value="อุปกรณ์คอมพิวเตอร์และไอที">อุปกรณ์คอมพิวเตอร์และไอที</option>
+              <option value="ยานพาหนะ">ยานพาหนะ</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อสินทรัพย์ *</label>
+          <input id="f-name" type="text" required placeholder="เช่น เครื่องคอมพิวเตอร์ MacBook Pro 14 นิ้ว" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700">สาขา (Branch) *</label>
+              <button type="button" onclick="quickAddBranch('f-branch')" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline">+ เพิ่มด่วน</button>
+            </div>
+            <select id="f-branch" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"></select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700">แผนก / ฝ่ายที่ดูแล (Department) *</label>
+              <button type="button" onclick="quickAddDepartment('f-dept')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">+ เพิ่มด่วน</button>
+            </div>
+            <select id="f-dept" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ซื้อ / เริ่มใช้งาน *</label>
+            <input id="f-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขเอกสารอ้างอิง (ถ้ามี)</label>
+            <input id="f-ref" type="text" placeholder="เช่น PO-2026-0115" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-600"></i>
+            ข้อมูลเอกสารทางบัญชีและ SAP
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อซัพพลายเออร์</label>
+              <input id="f-supplier" type="text" placeholder="เช่น บจก. สยามคอมพิวเตอร์" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">เลขที่ใบกำกับภาษี</label>
+              <input id="f-invoice" type="text" placeholder="เช่น INV-2026-0089" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">เลขที่ Doc ที่บันทึกใน SAP</label>
+              <input id="f-sap-doc" type="text" placeholder="เช่น 5100049281" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ราคาทุน (บาท) *</label>
+            <input id="f-cost" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums" />
+  <!-- ==================== MODAL: ADMIN LOGIN ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบผู้ดูแลบัญชี (Admin)</h3>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="auth-logged-out-view" class="p-6 space-y-4">
+        <p class="text-xs text-slate-500 leading-relaxed">
+          เฉพาะผู้ดูแลระบบ (Admin) ที่เข้าสู่ระบบแล้วเท่านั้นจึงจะสามารถเพิ่ม แก้ไข ลบ หรือรันค่าเสื่อมราคาได้ ผู้ชมทั่วไปสามารถดูข้อมูลและ Dashboard ได้ทันทีโดยไม่ต้องล็อกอิน
+        </p>
+        <form onsubmit="handleEmailLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล (Email)</label>
+            <input id="login-email" type="email" required placeholder="admin@company.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (Password)</label>
+            <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeAssetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+          <button id="asset-save-btn" type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ASSET DETAIL (READ-ONLY / AUDIT VIEW) ==================== -->
+  <div id="asset-detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="detail-title" class="text-lg font-bold text-slate-900">รายละเอียดสินทรัพย์</h3>
+          <p id="detail-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeAssetDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-body" class="p-6 overflow-y-auto space-y-4 text-sm">
+        <!-- Rendered via JS -->
+      </div>
+      <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button type="button" onclick="closeAssetDetailModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FIREBASE SETUP GUIDE ==================== -->
+  <div id="setup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">วิธีตั้งค่าสิทธิ์ Firebase (Admin / Viewer)</h3>
+        <button onclick="closeSetupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-600 leading-relaxed">
+        <div class="space-y-1.5">
+          <h4 class="font-bold text-slate-900">1. คัดลอก Security Rules ไปวางใน Firestore Database</h4>
+          <p class="text-xs">ไปที่ Firebase Console → Firestore Database → แท็บ <strong>Rules</strong> แล้ววางโค้ดด้านล่างนี้ (เปลี่ยน <code class="bg-slate-100 px-1 rounded text-rose-600">YOUR_ADMIN_UID</code> เป็น UID หรืออีเมลของคุณ)</p>
+          <pre class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-xs overflow-x-auto leading-relaxed"><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/public/data/{document=**} {
+      // ทุกคนสามารถอ่าน (ดู Dashboard และตาราง) ได้อย่างเดียว
+      allow read: if true;
+      // เฉพาะ Admin เท่านั้นที่เพิ่ม/แก้ไข/ลบข้อมูลได้
+      allow write: if request.auth != null
+                   && request.auth.token.email == 'admin@company.com';
+    }
+  }
+}</code></pre>
+        </div>
+        <div class="space-y-1.5">
+          <h4 class="font-bold text-slate-900">2. การแชร์ลิงก์ให้คนอื่นดู</h4>
+          <p class="text-xs">กดปุ่ม <strong>"คัดลอกลิงก์แชร์ (ดูอย่างเดียว)"</strong> ด้านซ้าย แล้วส่งลิงก์นั้นให้ทีมหรือผู้บริหารได้เลย ผู้ที่เปิดลิงก์จะเห็นข้อมูลที่อัปเดตแบบเรียลไทม์ทันทีโดยไม่สามารถแก้ไขข้อมูลได้</p>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-slate-100 flex justify-end">
+        <button onclick="closeSetupModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">เข้าใจแล้ว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <!-- Firebase v11 Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let app = null;
+    let db = null;
+    let auth = null;
+    let unsubscribeSnapshot = null;
+
+    const DEFAULT_BRANCHES = [];
+    const DEFAULT_DEPARTMENTS = [];
+
+    window.state = {
+      assets: [],
+      runs: [],
+      movements: [],
+      branches: [],
+      departments: [],
+      selectedRunId: null,
+      activeTab: 'dashboard',
+      user: null,
+      isAdmin: false,
+      isCloudConnected: false
+    };
+
+    // ==================== CLOUD FIRESTORE SYNC ====================
+    function getSharedDocRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'fixed_assets_store', 'main');
+    }
+
+    async function initFirebase() {
+      try {
+        if (!firebaseConfig) {
+          updateSyncBadge(false, 'โหมดทดสอบ (ไม่พบการตั้งค่า Firebase)');
+          window.renderAll();
+          return;
+        }
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          try {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } catch (e) {
+            await signInAnonymously(auth);
+          }
+        }
+
+        const isForceView = new URLSearchParams(window.location.search).get('mode') === 'view';
+
+        onAuthStateChanged(auth, (user) => {
+          window.state.user = user || null;
+          // Logged-in non-anonymous user is treated as Admin (unless URL has ?mode=view)
+          const hasRealAccount = user && !user.isAnonymous;
+          window.state.isAdmin = Boolean(hasRealAccount && !isForceView);
+          updateAuthUI();
+          listenToCloudData();
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        updateSyncBadge(false, 'เชื่อมต่อ Firebase ไม่สำเร็จ');
+        window.renderAll();
+      }
+    }
+
+    function updateSyncBadge(connected, text) {
+      window.state.isCloudConnected = connected;
+      const badge = document.getElementById('sync-status-badge');
+      const txt = document.getElementById('sync-status-text');
+      if (!badge || !txt) return;
+      badge.className = `flex items-center gap-2 font-medium mb-1 ${connected ? 'text-emerald-400' : 'text-amber-400'}`;
+      badge.innerHTML = `<i data-lucide="${connected ? 'cloud-check' : 'cloud-off'}" class="w-3.5 h-3.5"></i><span>${connected ? 'Cloud Sync Online' : 'Offline / Local'}</span>`;
+      txt.textContent = text;
+      lucide.createIcons();
+    }
+
+    function listenToCloudData() {
+      if (!db) return;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      const docRef = getSharedDocRef();
+      unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          window.state.assets = Array.isArray(data.assets) ? data.assets : [];
+          window.state.runs = Array.isArray(data.runs) ? data.runs : [];
+          window.state.movements = Array.isArray(data.movements) ? data.movements : [];
+          window.state.branches = Array.isArray(data.branches) ? data.branches : [];
+          window.state.departments = Array.isArray(data.departments) ? data.departments : [];
+          if (window.state.runs.length > 0 && !window.state.selectedRunId) {
+            window.state.selectedRunId = window.state.runs[0].id;
+          }
+        }
+        updateSyncBadge(true, 'ซิงก์ข้อมูลออนไลน์เรียลไทม์แล้ว');
+        window.renderAll();
+      }, (error) => {
+        console.error('Firestore snapshot error:', error);
+        updateSyncBadge(false, 'รอการตั้งค่าสิทธิ์อ่านข้อมูล (Firestore Rules)');
+        window.renderAll();
+      });
+    }
+
+    window.saveState = async function() {
+      if (!window.state.isAdmin) {
+        window.showToast('โหมดดูอย่างเดียว ไม่สามารถแก้ไขข้อมูลได้', true);
+        return;
+      }
+      if (!db) return;
+      try {
+        await setDoc(getSharedDocRef(), {
+          assets: window.state.assets,
+          runs: window.state.runs,
+          movements: window.state.movements,
+          branches: window.state.branches,
+          departments: window.state.departments,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error('Save error:', err);
+        window.showToast('บันทึกขึ้น Cloud ไม่สำเร็จ กรุณาตรวจสอบสิทธิ์ Firebase', true);
+      }
+    };
+
+    // ==================== AUTH UI & ACTIONS ====================
+    function updateAuthUI() {
+      const isAdmin = window.state.isAdmin;
+      const modeBadge = document.getElementById('mode-badge');
+      const authBtn = document.getElementById('auth-btn');
+      const adminSidebar = document.getElementById('admin-sidebar-controls');
+      const loggedOutView = document.getElementById('auth-logged-out-view');
+      const loggedInView = document.getElementById('auth-logged-in-view');
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', !isAdmin);
+      });
+
+      if (adminSidebar) adminSidebar.classList.toggle('hidden', !isAdmin);
+
+      if (isAdmin) {
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        modeBadge.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> โหมดผู้ดูแล (Admin)`;
+        authBtn.innerHTML = `<i data-lucide="user-check" class="w-3.5 h-3.5"></i> บัญชีผู้ดูแล`;
+        authBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm';
+        if (loggedOutView) loggedOutView.classList.add('hidden');
+        if (loggedInView) loggedInView.classList.remove('hidden');
+        const emailEl = document.getElementById('admin-user-email');
+        const uidEl = document.getElementById('admin-user-uid');
+        if (emailEl) emailEl.textContent = window.state.user?.email || 'Admin User';
+        if (uidEl) uidEl.textContent = `UID: ${window.state.user?.uid || '-'}`;
+      } else {
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        modeBadge.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i> โหมดดูอย่างเดียว (Read-Only)`;
+        authBtn.innerHTML = `<i data-lucide="log-in" class="w-3.5 h-3.5"></i> เข้าสู่ระบบบัญชี (Admin)`;
+        authBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm';
+        if (loggedOutView) loggedOutView.classList.remove('hidden');
+        if (loggedInView) loggedInView.classList.add('hidden');
+      }
+      lucide.createIcons();
+      window.renderAll();
+    }
+
+    window.openAuthModal = () => {
+      document.getElementById('auth-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+    window.closeAuthModal = () => document.getElementById('auth-modal').classList.add('hidden');
+    window.openSetupModal = () => {
+      document.getElementById('setup-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+    window.closeSetupModal = () => document.getElementById('setup-modal').classList.add('hidden');
+
+    window.handleEmailLogin = async (e) => {
+      e.preventDefault();
+      if (!auth) {
+        window.showToast('ยังไม่ได้เชื่อมต่อ Firebase Config', true);
+        return;
+      }
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-password').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        window.closeAuthModal();
+        window.showToast('เข้าสู่ระบบผู้ดูแล (Admin) สำเร็จ');
+      } catch (err) {
+        window.showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง', true);
+      }
+    };
+
+    window.handleGoogleLogin = async () => {
+      if (!auth) {
+        window.showToast('ยังไม่ได้เชื่อมต่อ Firebase Config', true);
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        window.closeAuthModal();
+        window.showToast('เข้าสู่ระบบด้วย Google สำเร็จ');
+      } catch (err) {
+        window.showToast('ไม่สามารถเข้าสู่ระบบด้วย Google ได้', true);
+      }
+    };
+
+    window.handleLogout = async () => {
+      if (!auth) return;
+      await signOut(auth);
+      window.closeAuthModal();
+      window.showToast('ออกจากระบบแล้ว (สลับเป็นโหมดดูอย่างเดียว)');
+    };
+
+    window.copyShareLink = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', 'view');
+      const input = document.createElement('input');
+      input.value = url.toString();
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      window.showToast('คัดลอกลิงก์แชร์ (ดูอย่างเดียว) เรียบร้อยแล้ว');
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initFirebase();
+    });
+  </script>
+
+  <script>
+    // ==================== HELPERS ====================
+    function fmtMoney(num) {
+      return Number(num || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calcMonthlyDep(asset) {
+      const depreciable = Math.max(0, Number(asset.cost) - Number(asset.salvageValue));
+      const months = Math.max(1, Number(asset.usefulLifeYears) * 12);
+      return depreciable / months;
+    }
+
+    function nowTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function addMovement(type, assetCode, refDoc, note) {
+      state.movements.unshift({
+        id: 'mv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        timestamp: nowTimestamp(),
+        type,
+        assetCode,
+        refDoc: refDoc || '-',
+        note
+      });
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      const icon = document.getElementById('toast-icon');
+      const msgEl = document.getElementById('toast-msg');
+
+      msgEl.textContent = msg;
+      inner.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${isError ? 'bg-rose-600' : 'bg-slate-900'}`;
+      icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+      icon.className = `w-4 h-4 ${isError ? 'text-white' : 'text-emerald-400'}`;
+      lucide.createIcons();
+
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2800);
+    }
+
+    // ==================== NAVIGATION ====================
+    const TAB_META = {
+      dashboard: { title: 'ภาพรวม (Dashboard)', sub: 'สรุปมูลค่าสินทรัพย์ถาวร ค่าเสื่อมราคาสะสม และมูลค่าตามบัญชีสุทธิ (NBV)' },
+      assets: { title: 'ทะเบียนสินทรัพย์ (Assets Master)', sub: 'เพิ่ม แก้ไข ค้นหา กรองตามสาขา/แผนก ตัดจำหน่าย และส่งออกทะเบียน' },
+      depreciation: { title: 'รันค่าเสื่อมราคา (Depreciation Run)', sub: 'คำนวณค่าเสื่อมราคารายเดือน ตรวจสอบ Draft และปิดงวดบัญชี (Post Run)' },
+      movements: { title: 'ประวัติการเคลื่อนไหว (Movement Log)', sub: 'บันทึกการเพิ่ม แก้ไข โอนย้ายสาขา/แผนก ตัดจำหน่าย และประวัติปิดงวด' },
+      master: { title: 'ตั้งค่าสาขาและแผนก (Master Data)', sub: 'จัดการรายชื่อสาขาและแผนกสำหรับผูกกับสินทรัพย์และใช้ในการโอนย้าย' }
+    };
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['dashboard', 'assets', 'depreciation', 'movements', 'master'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+          isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+        }`;
+      });
+
+      document.getElementById('page-title').textContent = TAB_META[tab].title;
+      document.getElementById('page-subtitle').textContent = TAB_META[tab].sub;
+
+      // Close mobile menu if open
+      const sidebar = document.getElementById('sidebar');
+      if (window.innerWidth < 1024) {
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('fixed', 'inset-y-0', 'left-0');
+      }
+
+      renderAll();
+    }
+
+    function toggleMobileMenu() {
+      const sidebar = document.getElementById('sidebar');
+      const isHidden = sidebar.classList.contains('hidden');
+      if (isHidden) {
+        sidebar.classList.remove('hidden');
+        sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'shadow-2xl');
+      } else {
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'shadow-2xl');
+      }
+    }
+
+    // ==================== RENDER: DASHBOARD ====================
+    function renderDashboard() {
+      const activeAssets = state.assets.filter(a => a.status === 'Active');
+      const disposedCount = state.assets.length - activeAssets.length;
+
+      const totalCost = activeAssets.reduce((sum, a) => sum + Number(a.cost), 0);
+      const totalAccum = activeAssets.reduce((sum, a) => sum + Number(a.accumDepPosted || 0), 0);
+      const totalNBV = totalCost - totalAccum;
+
+      document.getElementById('kpi-total-cost').textContent = `฿${fmtMoney(totalCost)}`;
+      document.getElementById('kpi-total-accum').textContent = `฿${fmtMoney(totalAccum)}`;
+      document.getElementById('kpi-total-nbv').textContent = `฿${fmtMoney(totalNBV)}`;
+      document.getElementById('kpi-asset-count').textContent = state.assets.length;
+      document.getElementById('kpi-active-count').textContent = `ใช้งาน: ${activeAssets.length}`;
+      document.getElementById('kpi-disposed-count').textContent = `ตัดจำหน่าย: ${disposedCount}`;
+
+      // Category breakdown
+      const catMap = {};
+      activeAssets.forEach(a => {
+        if (!catMap[a.category]) {
+          catMap[a.category] = { count: 0, cost: 0, accum: 0 };
+        }
+        catMap[a.category].count += 1;
+        catMap[a.category].cost += Number(a.cost);
+        catMap[a.category].accum += Number(a.accumDepPosted || 0);
+      });
+
+      const catTbody = document.getElementById('dashboard-category-tbody');
+      const cats = Object.entries(catMap);
+      if (cats.length === 0) {
+        catTbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">ยังไม่มีสินทรัพย์ที่ใช้งานอยู่</td></tr>`;
+      } else {
+        catTbody.innerHTML = cats.map(([cat, v]) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-medium text-slate-800">${cat}</td>
+            <td class="px-4 py-3 text-center tabular-nums">${v.count}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-700">${fmtMoney(v.cost)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-amber-600">${fmtMoney(v.accum)}</td>
+            <td class="px-5 py-3 text-right tabular-nums font-semibold text-emerald-700">${fmtMoney(v.cost - v.accum)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Branch summary breakdown
+      const branchMap = {};
+      activeAssets.forEach(a => {
+        const key = a.branch || 'ไม่ระบุสาขา';
+        if (!branchMap[key]) branchMap[key] = { count: 0, cost: 0, accum: 0 };
+        branchMap[key].count += 1;
+        branchMap[key].cost += Number(a.cost);
+        branchMap[key].accum += Number(a.accumDepPosted || 0);
+      });
+      const branchTbody = document.getElementById('dashboard-branch-tbody');
+      const branches = Object.entries(branchMap);
+      if (branches.length === 0) {
+        branchTbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">ยังไม่มีสินทรัพย์ที่ใช้งานอยู่</td></tr>`;
+      } else {
+        branchTbody.innerHTML = branches.map(([b, v]) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-medium text-slate-800">${b}</td>
+            <td class="px-3 py-3 text-center tabular-nums">${v.count}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-700">${fmtMoney(v.cost)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-amber-600">${fmtMoney(v.accum)}</td>
+            <td class="px-5 py-3 text-right tabular-nums font-semibold text-emerald-700">${fmtMoney(v.cost - v.accum)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Department summary breakdown
+      const deptMap = {};
+      activeAssets.forEach(a => {
+        const key = a.department || 'ไม่ระบุแผนก';
+        if (!deptMap[key]) deptMap[key] = { count: 0, cost: 0, accum: 0 };
+        deptMap[key].count += 1;
+        deptMap[key].cost += Number(a.cost);
+        deptMap[key].accum += Number(a.accumDepPosted || 0);
+      });
+      const deptTbody = document.getElementById('dashboard-dept-tbody');
+      const depts = Object.entries(deptMap);
+      if (depts.length === 0) {
+        deptTbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">ยังไม่มีสินทรัพย์ที่ใช้งานอยู่</td></tr>`;
+      } else {
+        deptTbody.innerHTML = depts.map(([d, v]) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-medium text-slate-800">${d}</td>
+            <td class="px-3 py-3 text-center tabular-nums">${v.count}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-700">${fmtMoney(v.cost)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-amber-600">${fmtMoney(v.accum)}</td>
+            <td class="px-5 py-3 text-right tabular-nums font-semibold text-emerald-700">${fmtMoney(v.cost - v.accum)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Recent runs
+      const recentRunsEl = document.getElementById('dashboard-recent-runs');
+      if (state.runs.length === 0) {
+        recentRunsEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">ยังไม่มีงวดที่รันค่าเสื่อมราคา</div>`;
+      } else {
+        recentRunsEl.innerHTML = state.runs.slice(0, 5).map(r => {
+          const badgeCls = r.status === 'Posted'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : r.status === 'Reversed'
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : 'bg-amber-50 text-amber-700 border-amber-200';
+          return `
+            <button onclick="state.selectedRunId='${r.id}'; switchTab('depreciation');" class="w-full text-left p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-slate-800 text-sm">งวด ${r.period}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${r.status}</span>
+              </div>
+              <div class="text-xs text-slate-500 flex justify-between">
+                <span>${r.items.length} รายการ</span>
+                <span class="font-semibold text-slate-800 tabular-nums">฿${fmtMoney(r.totalDep)}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==================== MASTER DATA: BRANCHES & DEPARTMENTS ====================
+    function populateSelectOptions(selectId, items, includeAllLabel = null, selectedVal = null) {
+      const el = document.getElementById(selectId);
+      if (!el) return;
+      const current = selectedVal !== null ? selectedVal : el.value;
+      let html = includeAllLabel ? `<option value="ALL">${includeAllLabel}</option>` : '';
+      html += items.map(item => `<option value="${item}">${item}</option>`).join('');
+      el.innerHTML = html;
+      if (current && (current === 'ALL' || items.includes(current))) {
+        el.value = current;
+      }
+    }
+
+    function syncAllBranchDeptDropdowns() {
+      populateSelectOptions('asset-branch-filter', state.branches, 'ทุกสาขา');
+      populateSelectOptions('asset-dept-filter', state.departments, 'ทุกแผนก');
+      populateSelectOptions('f-branch', state.branches);
+      populateSelectOptions('f-dept', state.departments);
+      populateSelectOptions('m-new-branch', state.branches);
+      populateSelectOptions('m-new-dept', state.departments);
+    }
+
+    function renderMasterData() {
+      const bTbody = document.getElementById('master-branches-tbody');
+      if (state.branches.length === 0) {
+        bTbody.innerHTML = `<tr><td colspan="3" class="px-5 py-8 text-center text-slate-400">ยังไม่มีรายชื่อสาขา</td></tr>`;
+      } else {
+        bTbody.innerHTML = state.branches.map(b => {
+          const total = state.assets.filter(a => a.branch === b).length;
+          const active = state.assets.filter(a => a.branch === b && a.status === 'Active').length;
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="px-5 py-3 font-medium text-slate-800">${b}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 tabular-nums">
+                  ${total} <span class="text-slate-400">/</span> <span class="text-emerald-600 font-semibold">${active} Active</span>
+                </span>
+              </td>
+              <td class="px-5 py-3 text-center">
+                ${state.isAdmin ? `
+                <button onclick="deleteBranch('${b.replace(/'/g, "\\'")}')" title="ลบสาขา" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>` : `<span class="text-xs text-slate-300">-</span>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const dTbody = document.getElementById('master-depts-tbody');
+      if (state.departments.length === 0) {
+        dTbody.innerHTML = `<tr><td colspan="3" class="px-5 py-8 text-center text-slate-400">ยังไม่มีรายชื่อแผนก</td></tr>`;
+      } else {
+        dTbody.innerHTML = state.departments.map(d => {
+          const total = state.assets.filter(a => a.department === d).length;
+          const active = state.assets.filter(a => a.department === d && a.status === 'Active').length;
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="px-5 py-3 font-medium text-slate-800">${d}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 tabular-nums">
+                  ${total} <span class="text-slate-400">/</span> <span class="text-emerald-600 font-semibold">${active} Active</span>
+                </span>
+              </td>
+              <td class="px-5 py-3 text-center">
+                ${state.isAdmin ? `
+                <button onclick="deleteDepartment('${d.replace(/'/g, "\\'")}')" title="ลบแผนก" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>` : `<span class="text-xs text-slate-300">-</span>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function addBranchFromMaster(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-branch-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.branches.includes(name)) {
+        showToast(`มีสาขา "${name}" อยู่แล้ว`, true);
+        return;
+      }
+      state.branches.push(name);
+      input.value = '';
+      saveState();
+      syncAllBranchDeptDropdowns();
+      renderMasterData();
+      showToast(`เพิ่มสาขา "${name}" เรียบร้อย`);
+    }
+
+    function addDepartmentFromMaster(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-dept-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.departments.includes(name)) {
+        showToast(`มีแผนก "${name}" อยู่แล้ว`, true);
+        return;
+      }
+      state.departments.push(name);
+      input.value = '';
+      saveState();
+      syncAllBranchDeptDropdowns();
+      renderMasterData();
+      showToast(`เพิ่มแผนก "${name}" เรียบร้อย`);
+    }
+
+    function quickAddBranch(targetSelectId) {
+      const name = prompt('กรอกชื่อสาขาใหม่:');
+      if (!name) return;
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      if (!state.branches.includes(trimmed)) {
+        state.branches.push(trimmed);
+        saveState();
+        syncAllBranchDeptDropdowns();
+        renderMasterData();
+        showToast(`เพิ่มสาขา "${trimmed}" เรียบร้อย`);
+      } else {
+        showToast(`เลือกสาขา "${trimmed}" ที่มีอยู่แล้ว`);
+      }
+      const sel = document.getElementById(targetSelectId);
+      if (sel) sel.value = trimmed;
+    }
+
+    function quickAddDepartment(targetSelectId) {
+      const name = prompt('กรอกชื่อแผนกใหม่:');
+      if (!name) return;
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      if (!state.departments.includes(trimmed)) {
+        state.departments.push(trimmed);
+        saveState();
+        syncAllBranchDeptDropdowns();
+        renderMasterData();
+        showToast(`เพิ่มแผนก "${trimmed}" เรียบร้อย`);
+      } else {
+        showToast(`เลือกแผนก "${trimmed}" ที่มีอยู่แล้ว`);
+      }
+      const sel = document.getElementById(targetSelectId);
+      if (sel) sel.value = trimmed;
+    }
+
+    function deleteBranch(name) {
+      const activeCount = state.assets.filter(a => a.branch === name && a.status === 'Active').length;
+      if (activeCount > 0) {
+        showToast(`ไม่สามารถลบ "${name}" ได้ เนื่องจากยังมีสินทรัพย์ Active ผูกอยู่ ${activeCount} รายการ`, true);
+        return;
+      }
+      if (!confirm(`ยืนยันการลบสาขา "${name}" ?`)) return;
+      state.branches = state.branches.filter(b => b !== name);
+      saveState();
+      syncAllBranchDeptDropdowns();
+      renderMasterData();
+      showToast(`ลบสาขา "${name}" เรียบร้อย`);
+    }
+
+    function deleteDepartment(name) {
+      const activeCount = state.assets.filter(a => a.department === name && a.status === 'Active').length;
+      if (activeCount > 0) {
+        showToast(`ไม่สามารถลบ "${name}" ได้ เนื่องจากยังมีสินทรัพย์ Active ผูกอยู่ ${activeCount} รายการ`, true);
+        return;
+      }
+      if (!confirm(`ยืนยันการลบแผนก "${name}" ?`)) return;
+      state.departments = state.departments.filter(d => d !== name);
+      saveState();
+      syncAllBranchDeptDropdowns();
+      renderMasterData();
+      showToast(`ลบแผนก "${name}" เรียบร้อย`);
+    }
+
+    // ==================== RENDER: ASSETS MASTER ====================
+    function renderAssetsTable() {
+      const q = (document.getElementById('asset-search')?.value || '').toLowerCase();
+      const branchFilter = document.getElementById('asset-branch-filter')?.value || 'ALL';
+      const deptFilter = document.getElementById('asset-dept-filter')?.value || 'ALL';
+      const catFilter = document.getElementById('asset-category-filter')?.value || 'ALL';
+      const statusFilter = document.getElementById('asset-status-filter')?.value || 'ALL';
+
+      const filtered = state.assets.filter(a => {
+        const supplier = (a.supplierName || '').toLowerCase();
+        const invoice = (a.invoiceNo || '').toLowerCase();
+        const sapDoc = (a.sapDocNo || '').toLowerCase();
+        const matchQ =
+          a.code.toLowerCase().includes(q) ||
+          a.name.toLowerCase().includes(q) ||
+          supplier.includes(q) ||
+          invoice.includes(q) ||
+          sapDoc.includes(q) ||
+          (a.branch || '').toLowerCase().includes(q) ||
+          (a.department || '').toLowerCase().includes(q);
+        const matchBranch = branchFilter === 'ALL' || a.branch === branchFilter;
+        const matchDept = deptFilter === 'ALL' || a.department === deptFilter;
+        const matchCat = catFilter === 'ALL' || a.category === catFilter;
+        const matchStatus = statusFilter === 'ALL' || a.status === statusFilter;
+        return matchQ && matchBranch && matchDept && matchCat && matchStatus;
+      });
+
+      const tbody = document.getElementById('assets-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-10 text-center text-slate-400">ไม่พบรายการสินทรัพย์ตามเงื่อนไขที่ค้นหา</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const monthly = calcMonthlyDep(a);
+        const accum = Number(a.accumDepPosted || 0);
+        const nbv = Math.max(0, Number(a.cost) - accum);
+        const statusBadge = a.status === 'Active'
+          ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>`
+          : `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Disposed</span>`;
+
+        const supplierText = a.supplierName || '-';
+        const invoiceText = a.invoiceNo || '-';
+        const sapText = a.sapDocNo || '-';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 font-semibold text-blue-700 whitespace-nowrap">
+              <button onclick="openAssetDetailModal('${a.id}')" class="hover:underline text-left">${a.code}</button>
+            </td>
+            <td class="px-4 py-3">
+              <button onclick="openAssetDetailModal('${a.id}')" class="font-medium text-slate-900 hover:text-blue-700 text-left block truncate max-w-[260px]" title="${a.name}">${a.name}</button>
+              <div class="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="inline-flex items-center gap-1 text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-medium">${a.branch || '-'}</span>
+                <span class="inline-flex items-center gap-1 text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded font-medium">${a.department || '-'}</span>
+                <span>• อายุ ${a.usefulLifeYears} ปี</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-xs">
+              <div class="font-medium text-slate-800 truncate max-w-[180px]" title="${supplierText}">${supplierText}</div>
+              <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                <span class="inline-flex px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] truncate max-w-[120px]" title="ใบกำกับ: ${invoiceText}">INV: ${invoiceText}</span>
+                <span class="inline-flex px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 font-mono text-[11px] truncate max-w-[120px]" title="SAP Doc: ${sapText}">SAP: ${sapText}</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${a.category}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap tabular-nums">${a.purchaseDate}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-800 whitespace-nowrap">${fmtMoney(a.cost)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-600 whitespace-nowrap">${fmtMoney(monthly)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-amber-600 whitespace-nowrap">${fmtMoney(accum)}</td>
+            <td class="px-4 py-3 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">${fmtMoney(nbv)}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openAssetDetailModal('${a.id}')" title="ดูรายละเอียด" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openAssetModal('${a.id}')" title="แก้ไข" class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                ${a.status === 'Active' ? `
+                <button onclick="disposeAsset('${a.id}')" title="ตัดจำหน่าย" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition">
+                  <i data-lucide="archive-x" class="w-4 h-4"></i>
+                </button>` : ''}
+                <button onclick="deleteAsset('${a.id}')" title="ลบ" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function setAssetFormReadOnly(isReadOnly) {
+      const form = document.getElementById('asset-form');
+      form.querySelectorAll('input, select').forEach(el => {
+        if (el.id === 'asset-edit-id') return;
+        el.disabled = isReadOnly;
+      });
+      const saveBtn = document.getElementById('asset-save-btn');
+      if (saveBtn) saveBtn.classList.toggle('hidden', isReadOnly);
+    }
+
+    function openAssetModal(editId = null) {
+      const isViewer = typeof isReadOnlyMode === 'function' ? isReadOnlyMode() : false;
+      document.getElementById('asset-form').reset();
+      syncAllBranchDeptDropdowns();
+      document.getElementById('asset-edit-id').value = editId || '';
+      if (editId) {
+        const a = state.assets.find(x => x.id === editId);
+        if (!a) return;
+        document.getElementById('asset-modal-title').textContent = isViewer ? 'ข้อมูลสินทรัพย์ (โหมดดูอย่างเดียว)' : 'แก้ไขข้อมูลสินทรัพย์';
+        document.getElementById('f-code').value = a.code;
+        document.getElementById('f-category').value = a.category;
+        document.getElementById('f-name').value = a.name;
+        document.getElementById('f-date').value = a.purchaseDate;
+        document.getElementById('f-supplier').value = a.supplierName || '';
+        document.getElementById('f-invoice').value = a.invoiceNo || '';
+        document.getElementById('f-sap-doc').value = a.sapDocNo || '';
+        document.getElementById('f-branch').value = a.branch || (state.branches[0] || '');
+        document.getElementById('f-dept').value = a.department || (state.departments[0] || '');
+        document.getElementById('f-cost').value = a.cost;
+        document.getElementById('f-salvage').value = a.salvageValue;
+        document.getElementById('f-life').value = a.usefulLifeYears;
+        document.getElementById('f-status').value = a.status;
+      } else {
+        document.getElementById('asset-modal-title').textContent = 'เพิ่มสินทรัพย์ถาวรใหม่';
+        document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('f-supplier').value = '';
+        document.getElementById('f-invoice').value = '';
+        document.getElementById('f-sap-doc').value = '';
+        document.getElementById('f-salvage').value = 1;
+        document.getElementById('f-life').value = 5;
+      }
+      setAssetFormReadOnly(isViewer);
+      document.getElementById('asset-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAssetModal() {
+      document.getElementById('asset-modal').classList.add('hidden');
+    }
+
+    function openAssetDetailModal(id) {
+      const a = state.assets.find(x => x.id === id);
+      if (!a) return;
+      const monthly = calcMonthlyDep(a);
+      const accum = Number(a.accumDepPosted || 0);
+      const nbv = Math.max(0, Number(a.cost) - accum);
+
+      document.getElementById('detail-title').textContent = `${a.code} — ${a.name}`;
+      document.getElementById('detail-subtitle').textContent = `${a.category} • สถานะ: ${a.status}`;
+      document.getElementById('detail-body').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">สาขา (Branch)</div>
+            <div class="font-semibold text-slate-900 mt-0.5">${a.branch || '-'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">แผนก / ฝ่ายที่ดูแล</div>
+            <div class="font-semibold text-slate-900 mt-0.5">${a.department || '-'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 sm:col-span-2">
+            <div class="text-xs text-slate-500">ชื่อซัพพลายเออร์ (Supplier)</div>
+            <div class="font-semibold text-slate-900 mt-0.5">${a.supplierName || '-'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">เลขที่ใบกำกับภาษี (Invoice No.)</div>
+            <div class="font-mono font-semibold text-slate-900 mt-0.5">${a.invoiceNo || '-'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70">
+            <div class="text-xs text-amber-800">เลขที่ Doc ที่บันทึกใน SAP</div>
+            <div class="font-mono font-semibold text-amber-950 mt-0.5">${a.sapDocNo || '-'}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">วันที่ซื้อ / เริ่มใช้งาน</div>
+            <div class="font-semibold text-slate-900 mt-0.5 tabular-nums">${a.purchaseDate}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs text-slate-500">อายุใช้งาน</div>
+            <div class="font-semibold text-slate-900 mt-0.5 tabular-nums">${a.usefulLifeYears} ปี</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-[11px] text-slate-500">ราคาทุน</div>
+            <div class="font-bold text-slate-900 tabular-nums mt-0.5">฿${fmtMoney(a.cost)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-[11px] text-slate-500">ค่าเสื่อม/เดือน</div>
+            <div class="font-bold text-blue-700 tabular-nums mt-0.5">฿${fmtMoney(monthly)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200">
+            <div class="text-[11px] text-slate-500">ค่าเสื่อมสะสม</div>
+            <div class="font-bold text-amber-600 tabular-nums mt-0.5">฿${fmtMoney(accum)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50">
+            <div class="text-[11px] text-emerald-700">NBV สุทธิ</div>
+            <div class="font-bold text-emerald-700 tabular-nums mt-0.5">฿${fmtMoney(nbv)}</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('asset-detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAssetDetailModal() {
+      document.getElementById('asset-detail-modal').classList.add('hidden');
+    }
+
+    function saveAsset(e) {
+      e.preventDefault();
+      if (typeof isReadOnlyMode === 'function' && isReadOnlyMode()) {
+        showToast('โหมดดูอย่างเดียว ไม่สามารถบันทึกข้อมูลได้', true);
+        return;
+      }
+      const editId = document.getElementById('asset-edit-id').value;
+      const code = document.getElementById('f-code').value.trim();
+      const cost = parseFloat(document.getElementById('f-cost').value) || 0;
+      const salvageValue = parseFloat(document.getElementById('f-salvage').value) || 0;
+
+      if (salvageValue > cost) {
+        showToast('มูลค่าซากต้องไม่มากกว่าทุน', true);
+        return;
+      }
+
+      const payload = {
+        code,
+        category: document.getElementById('f-category').value,
+        name: document.getElementById('f-name').value.trim(),
+        purchaseDate: document.getElementById('f-date').value,
+        supplierName: document.getElementById('f-supplier').value.trim(),
+        invoiceNo: document.getElementById('f-invoice').value.trim(),
+        sapDocNo: document.getElementById('f-sap-doc').value.trim(),
+        branch: document.getElementById('f-branch').value,
+        department: document.getElementById('f-dept').value,
+        cost,
+        salvageValue,
+        usefulLifeYears: parseInt(document.getElementById('f-life').value, 10) || 5,
+        status: document.getElementById('f-status').value
+      };
+      const refDoc = document.getElementById('f-ref').value.trim() || payload.invoiceNo || payload.sapDocNo;
+
+      if (editId) {
+        const idx = state.assets.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          state.assets[idx] = { ...state.assets[idx], ...payload };
+          addMovement('Edit', payload.code, refDoc, `แก้ไขข้อมูลสินทรัพย์: ${payload.name} (${payload.branch} / ${payload.department}) [Supplier: ${payload.supplierName || '-'}, INV: ${payload.invoiceNo || '-'}, SAP: ${payload.sapDocNo || '-'}]`);
+          showToast(`อัปเดต ${payload.code} เรียบร้อย`);
+        }
+      } else {
+        state.assets.unshift({
+          id: 'ast-' + Date.now(),
+          ...payload,
+          accumDepPosted: 0
+        });
+        addMovement('Add', payload.code, refDoc, `เพิ่มสินทรัพย์ใหม่: ${payload.name} @ ${payload.branch} / ${payload.department} (ทุน ฿${fmtMoney(payload.cost)}, Supplier: ${payload.supplierName || '-'}, INV: ${payload.invoiceNo || '-'}, SAP: ${payload.sapDocNo || '-'})`);
+        showToast(`เพิ่มสินทรัพย์ ${payload.code} เรียบร้อย`);
+      }
+
+      saveState();
+      closeAssetModal();
+      renderAll();
+    }
+
+    function disposeAsset(id) {
+      const a = state.assets.find(x => x.id === id);
+      if (!a) return;
+      if (!confirm(`ยืนยันการตัดจำหน่ายสินทรัพย์ "${a.code} - ${a.name}" ใช่หรือไม่?`)) return;
+      a.status = 'Disposed';
+      addMovement('Dispose', a.code, 'DSP-' + new Date().getFullYear(), `ตัดจำหน่ายสินทรัพย์ออกจากบัญชี (NBV คงเหลือ ฿${fmtMoney(a.cost - (a.accumDepPosted || 0))})`);
+      saveState();
+      renderAll();
+      showToast(`ตัดจำหน่าย ${a.code} เรียบร้อย`);
+    }
+
+    function deleteAsset(id) {
+      const a = state.assets.find(x => x.id === id);
+      if (!a) return;
+      if (!confirm(`ต้องการลบ "${a.code}" ออกจากระบบถาวรหรือไม่?`)) return;
+      state.assets = state.assets.filter(x => x.id !== id);
+      addMovement('Delete', a.code, '-', `ลบรายการสินทรัพย์ ${a.name} ออกจากทะเบียน`);
+      saveState();
+      renderAll();
+      showToast(`ลบรายการ ${a.code} เรียบร้อย`);
+    }
+
+    // ==================== DEPRECIATION RUN ====================
+    function generateDepreciationDraft() {
+      const period = document.getElementById('run-period-input').value;
+      if (!period) {
+        showToast('กรุณาเลือกงวดเดือน/ปี', true);
+        return;
+      }
+
+      const existingPosted = state.runs.find(r => r.period === period && r.status === 'Posted');
+      if (existingPosted) {
+        showToast(`งวด ${period} ถูกปิดงวด (Posted) ไปแล้ว`, true);
+        return;
+      }
+
+      const existingDraft = state.runs.find(r => r.period === period && r.status === 'Draft');
+      if (existingDraft) {
+        state.runs = state.runs.filter(r => r.id !== existingDraft.id);
+      }
+
+      const activeAssets = state.assets.filter(a => a.status === 'Active');
+      const items = [];
+      let totalDep = 0;
+
+      activeAssets.forEach(a => {
+        const cost = Number(a.cost);
+        const salvage = Number(a.salvageValue);
+        const prevAccum = Number(a.accumDepPosted || 0);
+        const remainingDep = Math.max(0, (cost - salvage) - prevAccum);
+        if (remainingDep <= 0.009) return; // Fully depreciated
+
+        const monthly = calcMonthlyDep(a);
+        const depAmount = Math.min(monthly, remainingDep);
+        const roundedDep = Math.round(depAmount * 100) / 100;
+        const newAccum = Math.round((prevAccum + roundedDep) * 100) / 100;
+        const nbv = Math.round((cost - newAccum) * 100) / 100;
+
+        totalDep += roundedDep;
+        items.push({
+          assetId: a.id,
+          code: a.code,
+          name: a.name,
+          cost,
+          salvage,
+          prevAccum,
+          depAmount: roundedDep,
+          newAccum,
+          nbv
+        });
+      });
+
+      if (items.length === 0) {
+        showToast('ไม่มีสินทรัพย์ Active ที่ต้องคิดค่าเสื่อมในงวดนี้', true);
+        return;
+      }
+
+      const newRun = {
+        id: 'run-' + period + '-' + Date.now(),
+        period,
+        status: 'Draft',
+        createdAt: new Date().toISOString(),
+        postedAt: null,
+        totalDep: Math.round(totalDep * 100) / 100,
+        items
+      };
+
+      state.runs.unshift(newRun);
+      state.selectedRunId = newRun.id;
+      saveState();
+      renderAll();
+      showToast(`สร้าง Draft ค่าเสื่อมราคางวด ${period} สำเร็จ (${items.length} รายการ)`);
+    }
+
+    function postSelectedRun(runId) {
+      const run = state.runs.find(r => r.id === runId);
+      if (!run || run.status !== 'Draft') return;
+      if (!confirm(`ยืนยันการปิดงวด (Post Run) ประจำงวด ${run.period} ยอดรวม ฿${fmtMoney(run.totalDep)} ?\nเมื่อปิดงวดแล้วระบบจะอัปเดตค่าเสื่อมสะสมในทะเบียนสินทรัพย์ทันที`)) return;
+
+      run.items.forEach(item => {
+        const asset = state.assets.find(a => a.id === item.assetId);
+        if (asset) {
+          asset.accumDepPosted = Math.round((Number(asset.accumDepPosted || 0) + item.depAmount) * 100) / 100;
+        }
+      });
+
+      run.status = 'Posted';
+      run.postedAt = new Date().toISOString();
+      addMovement('Post Run', 'ALL', `DEP-${run.period}`, `ปิดงวดค่าเสื่อมราคางวด ${run.period} ยอดรวม ฿${fmtMoney(run.totalDep)} (${run.items.length} รายการ)`);
+      saveState();
+      renderAll();
+      showToast(`ปิดงวด ${run.period} เรียบร้อยแล้ว`);
+    }
+
+    function reverseSelectedRun(runId) {
+      const run = state.runs.find(r => r.id === runId);
+      if (!run || run.status !== 'Posted') return;
+      if (!confirm(`ยืนยันการยกเลิก/กลับรายการ (Reverse) งวด ${run.period} ?\nระบบจะหักค่าเสื่อมสะสมกลับคืนให้สินทรัพย์ทุกตัวในงวดนี้`)) return;
+
+      run.items.forEach(item => {
+        const asset = state.assets.find(a => a.id === item.assetId);
+        if (asset) {
+          asset.accumDepPosted = Math.max(0, Math.round((Number(asset.accumDepPosted || 0) - item.depAmount) * 100) / 100);
+        }
+      });
+
+      run.status = 'Reversed';
+      addMovement('Reverse', 'ALL', `REV-${run.period}`, `กลับรายการปิดงวดค่าเสื่อมราคางวด ${run.period} ยอด ฿${fmtMoney(run.totalDep)}`);
+      saveState();
+      renderAll();
+      showToast(`กลับรายการงวด ${run.period} เรียบร้อย`);
+    }
+
+    function renderDepreciationTab() {
+      const listEl = document.getElementById('runs-list-container');
+      if (state.runs.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">ยังไม่มีงวดที่รัน</div>`;
+      } else {
+        listEl.innerHTML = state.runs.map(r => {
+          const isSel = r.id === state.selectedRunId;
+          const badgeCls = r.status === 'Posted'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : r.status === 'Reversed'
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : 'bg-amber-50 text-amber-700 border-amber-200';
+          return `
+            <button onclick="state.selectedRunId='${r.id}'; renderDepreciationTab();" class="w-full text-left p-3 rounded-xl border transition ${isSel ? 'border-blue-500 bg-blue-50/50 shadow-sm' : 'border-slate-100 hover:bg-slate-50'}">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-slate-900 text-sm">${r.period}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${r.status}</span>
+              </div>
+              <div class="text-xs text-slate-500 flex justify-between">
+                <span>${r.items.length} รายการ</span>
+                <span class="font-semibold text-slate-800 tabular-nums">฿${fmtMoney(r.totalDep)}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const headerEl = document.getElementById('selected-run-header');
+      const tbodyEl = document.getElementById('selected-run-tbody');
+      const run = state.runs.find(r => r.id === state.selectedRunId);
+
+      if (!run) {
+        headerEl.innerHTML = `<div class="text-sm text-slate-500">เลือกงวดทางด้านซ้าย หรือกด "รันค่าเสื่อมราคา (Generate Draft)" ด้านบน</div>`;
+        tbodyEl.innerHTML = `<tr><td colspan="8" class="px-4 py-12 text-center text-slate-400">ยังไม่ได้เลือกงวดค่าเสื่อมราคา</td></tr>`;
+        return;
+      }
+
+      const statusBadge = run.status === 'Posted'
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Posted (ปิดงวดแล้ว)</span>`
+        : run.status === 'Reversed'
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Reversed (กลับรายการแล้ว)</span>`
+        : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Draft (รออนุมัติปิดงวด)</span>`;
+
+      headerEl.innerHTML = `
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h3 class="font-bold text-slate-900 text-base">งวดประจำเดือน ${run.period}</h3>
+            ${statusBadge}
+          </div>
+          <p class="text-xs text-slate-500 mt-1">ยอดค่าเสื่อมราคารวมงวดนี้: <strong class="text-blue-700 text-sm tabular-nums">฿${fmtMoney(run.totalDep)}</strong> (${run.items.length} รายการ)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          ${state.isAdmin && run.status === 'Draft' ? `
+            <button onclick="postSelectedRun('${run.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+              <i data-lucide="lock" class="w-4 h-4"></i> ปิดงวด (Post Run)
+            </button>
+          ` : ''}
+          ${state.isAdmin && run.status === 'Posted' ? `
+            <button onclick="reverseSelectedRun('${run.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> กลับรายการ (Reverse)
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      tbodyEl.innerHTML = run.items.map(i => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="px-4 py-3 font-semibold text-blue-700 whitespace-nowrap">${i.code}</td>
+          <td class="px-4 py-3 text-slate-800">${i.name}</td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-600 whitespace-nowrap">${fmtMoney(i.cost)}</td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">${fmtMoney(i.salvage)}</td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-600 whitespace-nowrap">${fmtMoney(i.prevAccum)}</td>
+          <td class="px-4 py-3 text-right tabular-nums font-bold text-blue-700 bg-blue-50/40 whitespace-nowrap">${fmtMoney(i.depAmount)}</td>
+          <td class="px-4 py-3 text-right tabular-nums text-amber-600 whitespace-nowrap">${fmtMoney(i.newAccum)}</td>
+          <td class="px-4 py-3 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">${fmtMoney(i.nbv)}</td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // ==================== MOVEMENT LOG ====================
+    function renderMovementsTable() {
+      const tbody = document.getElementById('movements-tbody');
+      if (state.movements.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-10 text-center text-slate-400">ยังไม่มีประวัติการเคลื่อนไหว</td></tr>`;
+        return;
+      }
+
+      const typeColors = {
+        'Add': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Edit': 'bg-slate-100 text-slate-700 border-slate-200',
+        'Dispose': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Delete': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Post Run': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Reverse': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Transfer': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Maintenance': 'bg-cyan-50 text-cyan-700 border-cyan-200',
+        'Note': 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+
+      tbody.innerHTML = state.movements.map(m => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap tabular-nums">${m.timestamp}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${typeColors[m.type] || typeColors.Note}">${m.type}</span>
+          </td>
+          <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${m.assetCode}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${m.refDoc}</td>
+          <td class="px-4 py-3 text-slate-700">${m.note}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openMovementModal() {
+      syncAllBranchDeptDropdowns();
+      const sel = document.getElementById('m-asset');
+      sel.innerHTML = state.assets.map(a => `<option value="${a.code}">${a.code} - ${a.name} (${a.branch} / ${a.department})</option>`).join('');
+      document.getElementById('m-type').value = 'Transfer';
+      document.getElementById('m-ref').value = '';
+      document.getElementById('m-note').value = '';
+      onMovementAssetChange();
+      toggleTransferFields();
+      document.getElementById('movement-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function onMovementAssetChange() {
+      const code = document.getElementById('m-asset').value;
+      const asset = state.assets.find(a => a.code === code);
+      if (asset) {
+        document.getElementById('m-new-branch').value = asset.branch || (state.branches[0] || '');
+        document.getElementById('m-new-dept').value = asset.department || (state.departments[0] || '');
+      }
+    }
+
+    function toggleTransferFields() {
+      const type = document.getElementById('m-type').value;
+      document.getElementById('m-transfer-fields').classList.toggle('hidden', type !== 'Transfer');
+    }
+
+    function closeMovementModal() {
+      document.getElementById('movement-modal').classList.add('hidden');
+    }
+
+    function saveManualMovement(e) {
+      e.preventDefault();
+      const assetCode = document.getElementById('m-asset').value;
+      const type = document.getElementById('m-type').value;
+      const refDoc = document.getElementById('m-ref').value.trim();
+      const note = document.getElementById('m-note').value.trim();
+      let finalNote = note;
+
+      if (type === 'Transfer') {
+        const asset = state.assets.find(a => a.code === assetCode);
+        const newBranch = document.getElementById('m-new-branch').value;
+        const newDept = document.getElementById('m-new-dept').value;
+        if (asset) {
+          const oldLoc = `${asset.branch || '-'} / ${asset.department || '-'}`;
+          const newLoc = `${newBranch} / ${newDept}`;
+          asset.branch = newBranch;
+          asset.department = newDept;
+          finalNote = `โอนย้ายจาก [${oldLoc}] → [${newLoc}] | ${note}`;
+        }
+      }
+
+      addMovement(type, assetCode, refDoc, finalNote);
+      saveState();
+      closeMovementModal();
+      renderAll();
+      showToast(type === 'Transfer' ? 'โอนย้ายและอัปเดตทะเบียนสินทรัพย์เรียบร้อย' : 'บันทึกประวัติการเคลื่อนไหวเรียบร้อย');
+    }
+
+    // ==================== EXPORT CSV (UTF-8 BOM for Thai Excel) ====================
+    function downloadCSV(filename, headers, rows) {
+      const csvLines = [headers.join(',')];
+      rows.forEach(r => {
+        csvLines.push(r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(','));
+      });
+      const csvContent = '\uFEFF' + csvLines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAssetsCSV() {
+      const headers = ['รหัสสินทรัพย์', 'ชื่อสินทรัพย์', 'ชื่อซัพพลายเออร์', 'เลขที่ใบกำกับภาษี', 'เลขที่ Doc SAP', 'หมวดหมู่', 'สาขา', 'แผนก/ผู้รับผิดชอบ', 'วันที่ซื้อ', 'ราคาทุน', 'มูลค่าซาก', 'อายุใช้งาน(ปี)', 'ค่าเสื่อม/เดือน', 'ค่าเสื่อมสะสม', 'NBV ปัจจุบัน', 'สถานะ'];
+      const rows = state.assets.map(a => {
+        const monthly = calcMonthlyDep(a).toFixed(2);
+        const accum = Number(a.accumDepPosted || 0).toFixed(2);
+        const nbv = Math.max(0, Number(a.cost) - Number(accum)).toFixed(2);
+        return [a.code, a.name, a.supplierName || '', a.invoiceNo || '', a.sapDocNo || '', a.category, a.branch || '', a.department || '', a.purchaseDate, a.cost, a.salvageValue, a.usefulLifeYears, monthly, accum, nbv, a.status];
+      });
+      downloadCSV(`Assets_Master_${new Date().toISOString().split('T')[0]}.csv`, headers, rows);
+      showToast('ส่งออกไฟล์ CSV ทะเบียนสินทรัพย์เรียบร้อย');
+    }
+
+    function exportCurrentRunCSV() {
+      const run = state.runs.find(r => r.id === state.selectedRunId);
+      if (!run) {
+        showToast('กรุณาเลือกงวดที่ต้องการส่งออก', true);
+        return;
+      }
+      const headers = ['งวด', 'สถานะงวด', 'รหัสสินทรัพย์', 'ชื่อสินทรัพย์', 'ชื่อซัพพลายเออร์', 'เลขที่ใบกำกับภาษี', 'เลขที่ Doc SAP', 'สาขา', 'แผนก', 'ราคาทุน', 'มูลค่าซาก', 'สะสมยกมา', 'ค่าเสื่อมงวดนี้', 'สะสมยกไป', 'NBV คงเหลือ'];
+      const rows = run.items.map(i => {
+        const asset = state.assets.find(a => a.id === i.assetId);
+        return [run.period, run.status, i.code, i.name, asset?.supplierName || '', asset?.invoiceNo || '', asset?.sapDocNo || '', asset?.branch || '', asset?.department || '', i.cost, i.salvage, i.prevAccum, i.depAmount, i.newAccum, i.nbv];
+      });
+      downloadCSV(`Depreciation_Run_${run.period}.csv`, headers, rows);
+      showToast(`ส่งออก CSV งวด ${run.period} เรียบร้อย`);
+    }
+
+    // ==================== BACKUP & RESTORE JSON ====================
+    function backupJSON() {
+      const data = JSON.stringify({
+        assets: state.assets.map(a => ({
+          ...a,
+          supplierName: a.supplierName || '',
+          invoiceNo: a.invoiceNo || '',
+          sapDocNo: a.sapDocNo || ''
+        })),
+        runs: state.runs,
+        movements: state.movements,
+        branches: state.branches,
+        departments: state.departments
+      }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FA_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('สำรองข้อมูลไฟล์ JSON เรียบร้อย');
+    }
+
+    function restoreJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.assets)) {
+            state.assets = parsed.assets.map(a => ({
+              ...a,
+              supplierName: a.supplierName || '',
+              invoiceNo: a.invoiceNo || '',
+              sapDocNo: a.sapDocNo || ''
+            }));
+            state.runs = Array.isArray(parsed.runs) ? parsed.runs : [];
+            state.movements = Array.isArray(parsed.movements) ? parsed.movements : [];
+            if (Array.isArray(parsed.branches)) state.branches = parsed.branches;
+            if (Array.isArray(parsed.departments)) state.departments = parsed.departments;
+            state.selectedRunId = state.runs[0]?.id || null;
+            saveState();
+            renderAll();
+            showToast('นำเข้าข้อมูลสำรองเรียบร้อยแล้ว');
+          } else {
+            showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', true);
+          }
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ JSON ได้', true);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function clearAllData() {
+      if (!confirm('ยืนยันการล้างข้อมูลสินทรัพย์ งวดรันค่าเสื่อม และประวัติทั้งหมดเพื่อเริ่มต้นใหม่?')) return;
+      state.assets = [];
+      state.runs = [];
+      state.movements = [];
+      state.selectedRunId = null;
+      saveState();
+      renderAll();
+      showToast('ล้างข้อมูลทั้งหมดเรียบร้อย พร้อมเริ่มกรอกข้อมูลใหม่');
+    }
+
+    // ==================== INIT ====================
+    function renderAll() {
+      syncAllBranchDeptDropdowns();
+      renderDashboard();
+      renderAssetsTable();
+      renderDepreciationTab();
+      renderMovementsTable();
+      renderMasterData();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
